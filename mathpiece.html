@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MathPiece- 2 Pemain </title>
+<style>
+  .logo-container {
+            position: fixed;
+            top: 10px; /* Jarak dari atas */
+            left: 10px; /* Jarak dari kiri */
+            z-index: 1000; /* Pastikan di atas elemen lain */
+            display: flex; /* Menggunakan flexbox untuk menyusun horizontal */
+            flex-direction: row; /* Berjejer ke kanan */
+            gap: 10px; /* Jarak antar logo */
+        }
+        .logo-container img {
+            width: 50px; /* Ukuran logo, sesuaikan */
+            height: auto;
+        }
+/* Tombol biru popup */
+#winnerPopup button {
+  margin-top: 25px;
+  background: #3b83bd;
+  border: none;
+  color: white;
+  font-weight: 700;
+  font-size: 1.1rem;
+  padding: 10px 22px;
+  border-radius: 15px;
+  cursor: pointer;
+  box-shadow: inset 0 -3px 0 #22618e;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 0.3s ease;
+}
+
+#winnerPopup button:hover {
+  background: #60a0de;
+} 
+#winnerPopup svg {
+  width: 24px;
+  height: 24px;
+  fill: white;
+  stroke: white;
+  stroke-width: 2;
+}
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to bottom, #a03939, #ffffff);
+    margin: 0; padding: 0;
+    overflow-x: hidden;
+    user-select: none;
+  }
+  header {
+    background-color: #d10202;
+    color: white;
+    padding: 1rem;
+    text-align: center;
+    font-size: 1.8rem;
+    font-weight: bold;
+    text-shadow: 1px 1px 2px #0006;
+  }
+  main {
+    max-width: 960px;
+    margin: 1rem auto;
+    background: #a03434;
+    border-radius: 12px;
+    box-shadow: 0 0 12px #000000bb;
+    padding: 1rem 1.5rem 2rem 1.5rem;
+  }
+  .race-container {
+    position: relative;
+    height: 200px;
+    margin-top: 2rem;
+    background: #a7d8ff;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 3px solid #0288d1;
+  }
+  .track {
+    position: absolute;
+    width: 100%;
+    height: 80px;
+    top: 30px;
+    border-bottom: 5px solid #0288d1;
+    box-sizing: border-box;
+    background: repeating-linear-gradient(
+      45deg,
+      #4400ff,
+      #91c4f4 10px,
+      #b3dbff 10px,
+      #b3dbff 20px
+    );
+  }
+  .track:nth-child(2) {
+    top: 110px;
+  }
+  .boat {                             
+    position: absolute;
+    width: 80px;
+    height: 50px;
+    top: 00px;
+    transition: left 0.5s ease-in-out;
+  }
+  .boat.p2 {
+    top: 00px;
+  }
+  .boat img {
+    user-select: none;
+    width: 150%;
+    height: 150%;
+    object-fit: contain;
+  }
+  /* Question */
+  .question-box {
+    background: #ffffffcc;
+    margin: 1rem 0 1.5rem 0;
+    padding: 1rem;
+    border-radius: 10px;
+    font-weight: 700;
+    text-align: center;
+    font-size: 1.6rem;
+    box-shadow: 0 2px 8px #0003;
+  }
+  /* Player inputs */
+  .input-section {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .player-box {
+    background: #fbbbbb;
+    flex: 1 1 430px;
+    min-width: 320px;
+    padding: 1rem;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .player-box h3 {
+    margin-bottom: 0.5rem;
+    color: #0d47a1;
+  }
+  .answer-display {
+    width: 160px;
+    height: 45px;
+    padding: 0 12px;
+    font-size: 2rem;
+    font-weight: 700;
+    background: white;
+    border-radius: 8px;
+    border: 2px solid #0d47a1;
+    text-align: right;
+    user-select: text;
+    margin-bottom: 1rem;
+  }
+  /* Numpad grid */
+  .numpad {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+  /* Buttons */
+  .btn-numpad {
+    border-radius: 15px;
+    font-weight: 600;
+    border: 2px solid transparent;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.25s;
+    color: white;
+    font-size: 1.5rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2);
+  }
+  /* Blue numeric */
+  .btn-numpad[data-num] {
+    background: #3b83bd;
+    border-color: #22618e;
+    box-shadow: inset 0 -3px 0 #22618e;
+  }
+  .btn-numpad[data-num]:hover:not(:disabled) {
+    background: #60a0de;
+    border-color: #1a476d;
+  }
+  .btn-numpad[data-num]:active:not(:disabled) {
+    background: #1565c0;
+  }
+  /* Red delete */
+  .btn-numpad#clear1,
+  .btn-numpad#clear2 {
+    background: #d32f2f;
+    border-color: #9a0007;
+    box-shadow: inset 0 -3px 0 #9a0007;
+  }
+  .btn-numpad#clear1:hover:not(:disabled),
+  .btn-numpad#clear2:hover:not(:disabled) {
+    background: #ef5350;
+    border-color: #b71c1c;
+  }
+  .btn-numpad#clear1:active:not(:disabled),
+  .btn-numpad#clear2:active:not(:disabled) {
+    background: #9a0007;
+  }
+  /* Green submit */
+  .btn-numpad#submitBtn1,
+  .btn-numpad#submitBtn2 {
+    background: #388e3c;
+    border-color: #1b5e20;
+    box-shadow: inset 0 -3px 0 #1b5e20;
+  }
+  .btn-numpad#submitBtn1:hover:not(:disabled),
+  .btn-numpad#submitBtn2:hover:not(:disabled) {
+    background: #4caf50;
+    border-color: #2e7d32;
+  }
+  .btn-numpad#submitBtn1:active:not(:disabled),
+  .btn-numpad#submitBtn2:active:not(:disabled) {
+    background: #1b5e20;
+  }
+  .btn-numpad.wide {
+    grid-column: span 2;
+  }
+  .btn-numpad:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* Scoreboard */
+  .scoreboard {
+    text-align: center;
+    margin-top: 1rem;
+    font-size: 1.2rem;
+    color: #ffffff;
+  }
+  /* Footer buttons */
+  .footer-buttons {
+    margin-top: 2rem;
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+  .icon-button {
+    background: #ff1e1e;
+    border-radius: 12px;
+    padding: 10px 14px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 2px 2px 5px #3333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s;
+  }
+  .icon-button:hover {
+    background: #1e88e5;
+  }
+  .icon-button svg {
+    fill: white;
+    width: 24px;
+    height: 24px;
+    user-select:none;
+    pointer-events:none;
+  }
+  /* Info modal */
+  .info-modal {
+    position: fixed;
+    top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.7);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    padding:1rem;
+    z-index:999;
+  }
+  .info-content {
+    background: rgb(255, 255, 255);
+    max-width: 500px;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 0 12px #000a;
+    font-size: 1rem;
+  }
+  .info-content h2 {
+    margin-top: 0;
+    color: #ff0000;
+  }
+  .info-content p {
+    line-height: 1.4;
+  }
+  .close-info {
+    margin-top: 1rem;
+    background: #ff0000;
+    color: rgb(253, 253, 253);
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  /* Winner popup */
+  #winnerPopupOverlay {
+    position: fixed;
+    top:0; left:0; right:0; bottom:0;
+    background: rgba(0, 0, 0, 0.7);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    z-index: 2000;
+  }
+  #winnerPopup {
+    background:#e3f2fd;
+    border-radius: 20px;
+    padding: 30px 40px;
+    max-width: 320px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 0 20px #0d47a1;
+    color: #0d47a1;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+  #winnerPopup button {
+    margin-top: 25px;
+    background: #3b83bd;
+    border: none;
+    color: white;
+    font-weight: 700;
+    font-size: 1.1rem;
+    padding: 10px 22px;
+    border-radius: 15px;
+    cursor: pointer;
+    box-shadow: inset 0 -3px 0 #22618e;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background-color 0.3s;
+  }
+  #winnerPopup button:hover {
+    background: #60a0de;
+  }
+  #winnerPopup svg {
+    width: 24px;
+    height: 24px;
+    fill: white;
+    stroke: white;
+    stroke-width: 2;
+  }
+  body, html {
+  height: 100%;
+  background-image:url('background media.png');
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-size: 110% 110%;
+  
+}
+
+</style>
+</head>
+<body> 
+<header>MathPiece- 2 Pemain</header>
+<main>
+  <div class="race-container" aria-label="Area balapan perahu">
+    <div class="track">
+      <div class="boat p1" id="boat1" style="left:0;">
+        <img src="Kapal merah.png" alt="Perahu Pemain 1"/>
+      </div>
+    </div>
+    <div class="track">
+      <div class="boat p2" id="boat2" style="left:0;">
+        <img src="Kapal biru.png" alt="Perahu Pemain 2"/>
+      </div>
+    </div>
+  </div>
+
+  <div class="question-box" id="questionBox" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="input-section">
+    <!-- Pemain 1 -->
+    <div class="player-box" aria-label="Input jawaban untuk pemain 1">
+      <h3>Pemain 1</h3>
+      <div class="answer-display" id="display1" aria-live="polite" aria-atomic="true" aria-describedby="answer1desc"> </div>
+      <div class="numpad" id="numpad1" role="group" aria-label="Numpad pemain 1">
+        <button class="btn-numpad" data-num="7">7</button>
+        <button class="btn-numpad" data-num="8">8</button>
+        <button class="btn-numpad" data-num="9">9</button>
+        <button class="btn-numpad" data-num="4">4</button>
+        <button class="btn-numpad" data-num="5">5</button>
+        <button class="btn-numpad" data-num="6">6</button>
+        <button class="btn-numpad" data-num="1">1</button>
+        <button class="btn-numpad" data-num="2">2</button>
+        <button class="btn-numpad" data-num="3">3</button>
+        <button class="btn-numpad " id="clear1" aria-label="Hapus">⌫</button>
+        <button class="btn-numpad" data-num="0">0</button>
+        <button class="btn-numpad" id="submitBtn1" aria-label="Kirim jawaban Pemain 1">✔</button>
+      </div>
+      <div id="answer1desc" class="sr-only">Gunakan Tombol di atas untuk memasukkan jawaban, lalu tekan tombol centang untuk mengirim jawaban.</div>
+    </div>
+
+    <!-- Pemain 2 -->
+    <div class="player-box" aria-label="Input jawaban untuk pemain 2">
+      <h3>Pemain 2</h3>
+      <div class="answer-display" id="display2" aria-live="polite" aria-atomic="true" aria-describedby="answer2desc"> </div>
+      <div class="numpad" id="numpad2" role="group" aria-label="Numpad pemain 2">
+        <button class="btn-numpad" data-num="7">7</button>
+        <button class="btn-numpad" data-num="8">8</button>
+        <button class="btn-numpad" data-num="9">9</button>
+        <button class="btn-numpad" data-num="4">4</button>
+        <button class="btn-numpad" data-num="5">5</button>
+        <button class="btn-numpad" data-num="6">6</button>
+        <button class="btn-numpad" data-num="1">1</button>
+        <button class="btn-numpad" data-num="2">2</button>
+        <button class="btn-numpad" data-num="3">3</button>
+        <button class="btn-numpad " id="clear2" aria-label="Hapus">⌫</button>
+        <button class="btn-numpad" data-num="0">0</button>
+        <button class="btn-numpad" id="submitBtn2" aria-label="Kirim jawaban Pemain 2">✔</button>
+      </div>
+      <div id="answer2desc" class="sr-only">Gunakan tombol  di atas untuk memasukkan jawaban, lalu tekan tombol centang untuk mengirim jawaban.</div>
+    </div>
+  </div>
+
+  <div class="scoreboard" role="status" aria-live="polite" aria-atomic="true">
+    <p>Pemain 1 Posisi: <span id="pos1">0</span> &nbsp; | &nbsp; Pemain 2 Posisi: <span id="pos2">0</span></p>
+  </div>
+
+  <div class="footer-buttons">
+    <button class="icon-button" id="btnInfo" aria-label="Panduan cara penggunaan">
+      <svg viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10c5.51 0 10-4.48 10-10S17.51 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-.88-5h1.75v-5h-1.75v5z"/></svg>
+    </button>
+    <button class="icon-button" id="btnMusicToggle" aria-label="Play/Pause musik latar">
+      <svg id="musicIcon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/></svg>
+    </button>
+    <button class="icon-button" id="btnRestart" aria-label="Mulai ulang permainan">
+      <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6a6 6 0 01-12 0h-2a8 8 0 0016 0c0-4.41-3.59-8-8-8z"/></svg>
+    </button>
+  </div>
+</main>
+
+<div class="info-modal" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle" aria-describedby="infoDesc">
+  <div class="info-content">
+    <h2 id="infoTitle">Panduan Cara Penggunaan</h2>
+    <p id="infoDesc">
+      Selamat datang di Game Balapan Perahu Matematika!<br><br>
+      - Game ini untuk 2 pemain.<br>
+      - Setiap pemain akan mendapatkan soal matematika bertipe penjumlahan, pengurangan, atau perkalian.<br>
+      - Masukkan jawaban dengan menekan tombol angka pada numpad masing-masing.<br>
+      - Gunakan tombol '⌫' untuk menghapus jika salah mengetik.<br>
+      - Tekan tombol centang '✔' untuk mengirim jawaban.<br>
+      - Jawaban yang benar akan membuat perahu pemain bergerak maju.<br>
+      - Pemain yang pertama mencapai garis finish (kanan layar) menang.<br>
+      - Gunakan tombol musik untuk menghidupkan/mematikan musik latar.<br>
+      - Gunakan tombol restart untuk memulai ulang permainan.<br><br>
+      Selamat bermain dan semoga belajar matematika jadi menyenangkan!
+    </p>
+    <button class="close-info" id="closeInfoBtn">tutup</button>
+  </div>
+</div>
+
+<audio id="backgroundMusic" loop>
+  <source src="soundhgamee.mp3" type="audio/mpeg" />
+  <!-- Musik instrumental santai bebas royalti -->
+</audio>
+
+  <div class="logo-container">
+        <img src="Universitas_Lambung_Mangkurat.png" alt="Logo 1">
+        <img src="logo-Teknologi-Pendidikan-FKIP-ULM-1-1-1-1-1-1-1.png" alt="Logo 2">
+        <img src="logo math piece.png" alt="Logo 3">
+    </div>
+
+<script>
+  const questionBox = document.getElementById('questionBox');
+  const display1 = document.getElementById('display1');
+  const display2 = document.getElementById('display2');
+  const boat1 = document.getElementById('boat1');
+  const boat2 = document.getElementById('boat2');
+  const posDisplay1 = document.getElementById('pos1');
+  const posDisplay2 = document.getElementById('pos2');
+  const btnInfo = document.getElementById('btnInfo');
+  const infoModal = document.getElementById('infoModal');
+  const closeInfoBtn = document.getElementById('closeInfoBtn');
+  const btnMusicToggle = document.getElementById('btnMusicToggle');
+  const musicIcon = document.getElementById('musicIcon');
+  const backgroundMusic = document.getElementById('backgroundMusic');
+  const btnRestart = document.getElementById('btnRestart');
+
+  const numpad1 = document.getElementById('numpad1');
+  const numpad2 = document.getElementById('numpad2');
+  const submitBtn1 = document.getElementById('submitBtn1');
+  const submitBtn2 = document.getElementById('submitBtn2');
+  const clear1 = document.getElementById('clear1');
+  const clear2 = document.getElementById('clear2');
+
+  const raceWidth = 780; // max px to move (container ~ 900px - boat width)
+  const step = 80; // pixels per correct answer
+  const finishLine = raceWidth;
+  let position1 = 0;
+  let position2 = 0;
+
+  // Current question and answers for each player
+  let currentQuestion = {};
+  let answered1 = false;
+  let answered2 = false;
+
+  // Input buffers for displaying answers before submit
+  let currentAnswer1 = '';
+  let currentAnswer2 = '';
+
+  // Generate random math question
+  function generateQuestion() {
+    const operations = ['+', '-', 'x'];
+    const op = operations[Math.floor(Math.random() * operations.length)];
+    let a,b;
+    switch(op) {
+      case '+':
+        a = getRandomInt(10,20);
+        b = getRandomInt(10,20);
+        break;
+      case '-':
+        a = getRandomInt(10,20);
+        b = getRandomInt(10,a);
+        break;
+      case 'x':
+        a = getRandomInt(2,20);
+        b = getRandomInt(2,20);
+        break;
+    }
+    const questionText = `${a} ${op} ${b} = ?`;
+    let correctAnswer;
+    if (op === '+') correctAnswer = a+b;
+    else if (op === '-') correctAnswer = a-b;
+    else correctAnswer = a*b;
+
+    return {questionText, correctAnswer};
+  }
+  function getRandomInt(min,max){
+    return Math.floor(Math.random()*(max-min+1))+min;
+  }
+
+  // Set new question for both players
+  function setNewQuestion(){
+    currentQuestion = generateQuestion();
+    questionBox.textContent = `Soal: ${currentQuestion.questionText}`;
+    answered1 = false;
+    answered2 = false;
+    currentAnswer1 = '';
+    currentAnswer2 = '';
+    display1.textContent = '';
+    display2.textContent = '';
+    submitBtn1.disabled = false;
+    submitBtn2.disabled = false;
+    enableNumpad(numpad1, true);
+    enableNumpad(numpad2, true);
+  }
+
+  // Enable or disable numpad buttons except submit
+  function enableNumpad(numpad, enable){
+    [...numpad.querySelectorAll('.btn-numpad')].forEach(btn=>{
+      if(!btn.id.includes('submit') && btn.id.indexOf('clear')===-1){
+        btn.disabled = !enable;
+        btn.style.cursor= enable ? 'pointer' : 'default';
+        btn.style.opacity = enable ? '1' : '0.6';
+      }
+    });
+    // Also enable clear button
+    const clearBtn = numpad.querySelector('.btn-numpad.wide');
+    if(clearBtn){
+      clearBtn.disabled = !enable;
+      clearBtn.style.cursor = enable ? 'pointer' : 'default';
+      clearBtn.style.opacity = enable ? '1': '0.6';
+    }
+  }
+
+  // Move boat function
+  function moveBoat(player){
+    if(player === 1){
+      position1 = Math.min(position1 + step, finishLine);
+      boat1.style.left = position1 + 'px';
+      posDisplay1.textContent = Math.round((position1 / finishLine)*100) + '%';
+    }
+    else {
+      position2 = Math.min(position2 + step, finishLine);
+      boat2.style.left = position2 + 'px';
+      posDisplay2.textContent = Math.round((position2 / finishLine)*100) + '%';
+    }
+  }
+
+  // Check if someone won
+  function checkWinner(){
+    if(position1 >= finishLine && position2 >= finishLine){
+      alert('Permainan seri! Keduanya mencapai garis finish bersamaan.');
+      resetGame();
+      return true;
+    }
+    else if(position1 >= finishLine){
+      alert('Selamat! Pemain 1 menang!');
+      resetGame();
+      return true;
+    }
+    else if(position2 >= finishLine){
+      alert('Selamat! Pemain 2 menang!');
+      resetGame();
+      return true;
+    }
+    return false;
+  }
+
+  // Reset game
+  function resetGame(){
+    position1 = 0;
+    position2 = 0;
+    boat1.style.left = '0px';
+    boat2.style.left = '0px';
+    posDisplay1.textContent = '0';
+    posDisplay2.textContent = '0';
+    setNewQuestion();
+  }
+
+  // Submit answer for player
+  function submitAnswer(player){
+    if(player===1 && !answered1){
+      if(currentAnswer1.length === 0){
+        alert('Pemain 1, masukkan jawaban terlebih dahulu!');
+        return;
+      }
+      const val = parseInt(currentAnswer1);
+      if(val === currentQuestion.correctAnswer){
+        moveBoat(1);
+      }
+      else{
+        alert('Pemain 1, jawaban salah! Coba soal berikutnya.');
+      }
+      answered1 = true;
+      submitBtn1.disabled = true;
+      enableNumpad(numpad1, false);
+    }
+    else if(player===2 && !answered2){
+      if(currentAnswer2.length === 0){
+        alert('Pemain 2, masukkan jawaban terlebih dahulu!');
+        return;
+      }
+      const val = parseInt(currentAnswer2);
+      if(val === currentQuestion.correctAnswer){
+        moveBoat(2);
+      }
+      else{
+        alert('Pemain 2, jawaban salah! Coba soal berikutnya.');
+      }
+      answered2 = true;
+      submitBtn2.disabled = true;
+      enableNumpad(numpad2, false);
+    }
+    if(answered1 && answered2){
+      if(!checkWinner()){
+        setTimeout(setNewQuestion, 1000);
+      }
+    }
+  }
+
+// Fungsi menonaktifkan input numpad dan tombol untuk pemain tertentu
+function disableInput(player){
+  let numpad = (player===1) ? numpad1 : numpad2;
+  enableNumpad(numpad, false);
+}
+// Fungsi reset untuk soal baru
+function resetForNextQuestion(){
+  answeredCorrectly = false;
+  answeredPlayers = {1:false, 2:false};
+  currentAnswer1 = '';
+  currentAnswer2 = '';
+  display1.textContent = '';
+  display2.textContent = '';
+  enableNumpad(numpad1, true);
+  enableNumpad(numpad2, true);
+  setNewQuestion();
+}
+// Tambahan fungsi showStatus (misal di bawah soal)
+function showStatus(message){
+  let statusBox = document.getElementById('statusBox');
+  if(!statusBox){
+    statusBox = document.createElement('div');
+    statusBox.id = 'statusBox';
+    statusBox.style.marginTop = '1rem';
+    statusBox.style.fontSize = '1.2rem';
+    statusBox.style.color = '#014a91';
+    statusBox.style.textAlign = 'center';
+    questionBox.parentElement.insertBefore(statusBox, questionBox.nextSibling);
+  }
+  statusBox.textContent = message;
+}
+  // Append digit to answer display for player1
+  function appendDigit1(digit){
+    if(currentAnswer1.length >= 6) return; // max length limit
+    currentAnswer1 += digit;
+    display1.textContent = currentAnswer1;
+  }
+  // Append digit to answer display for player2
+  function appendDigit2(digit){
+    if(currentAnswer2.length >= 6) return;
+    currentAnswer2 += digit;
+    display2.textContent = currentAnswer2;
+  }
+
+  // Clear last digit for player1
+  function clearLast1(){
+    if(currentAnswer1.length > 0){
+      currentAnswer1 = currentAnswer1.slice(0,-1);
+      display1.textContent = currentAnswer1;
+    }
+  }
+  // Clear last digit for player2
+  function clearLast2(){
+    if(currentAnswer2.length > 0){
+      currentAnswer2 = currentAnswer2.slice(0,-1);
+      display2.textContent = currentAnswer2;
+    }
+  }
+
+  // Event listeners numpad player1
+  numpad1.addEventListener('click', e=>{
+    if(e.target.classList.contains('btn-numpad')){
+      if(e.target.dataset.num !== undefined){
+        appendDigit1(e.target.dataset.num);
+      }
+      else if(e.target.id==='clear1'){
+        clearLast1();
+      }
+      else if(e.target.id==='submitBtn1'){
+        submitAnswer(1);
+      }
+    }
+  });
+
+  // Event listeners numpad player2
+  numpad2.addEventListener('click', e=>{
+    if(e.target.classList.contains('btn-numpad')){
+      if(e.target.dataset.num !== undefined){
+        appendDigit2(e.target.dataset.num);
+      }
+      else if(e.target.id==='clear2'){
+        clearLast2();
+      }
+      else if(e.target.id==='submitBtn2'){
+        submitAnswer(2);
+      }
+    }
+  });
+
+  // Info modal toggle
+  btnInfo.addEventListener('click', ()=> {
+    infoModal.style.display = 'flex';
+  });
+  closeInfoBtn.addEventListener('click', () => {
+    infoModal.style.display = 'none';
+  });
+  window.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && infoModal.style.display === 'flex'){
+      infoModal.style.display = 'none';
+    }
+  });
+
+  // Music toggle
+  btnMusicToggle.addEventListener('click', () => {
+    if(backgroundMusic.paused){
+      backgroundMusic.play();
+      musicIcon.innerHTML = '<path d="M6 19h4.5V5H6v14zm7.5-14v14H18V5h-4.5z"/>';
+    } else {
+      backgroundMusic.pause();
+      musicIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3z"/>';
+    }
+  });
+
+  // Restart button
+  btnRestart.addEventListener('click', () => {
+    if(confirm('Mulai ulang permainan? Skor akan kembali nol.')){
+      resetGame();
+    }
+  });
+
+  // Start game
+  resetGame();
+
+
+</script>
+
+</body>\
+
+</html>
+
